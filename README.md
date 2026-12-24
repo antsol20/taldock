@@ -39,6 +39,9 @@ panel, in one process.
 - CPU and memory gauges, with a detail popup listing the heaviest processes
 - Wi-Fi via NetworkManager: signal, SSID, network list, join a new network
   with its password, reconnect to saved ones, forget a network
+- VPN via NetworkManager (WireGuard and VPN plugins): a green shield when up,
+  struck through in amber when down, with an on/off switch for each profile;
+  hidden when no VPN is configured
 - Battery via UPower: charge, charging state, time remaining
 - Volume: scroll to adjust, click for a mixer with output switching and mic
   mute; a green dot on the icon whenever the microphone is open
@@ -74,7 +77,7 @@ python3-gi-cairo  gir1.2-wnck-3.0
 Dictation additionally needs `pw-record` (from `pipewire-bin`, present on a
 stock Xubuntu 26.04) and an API key for a transcription service.
 
-Optional, used when present: libpulse (volume), NetworkManager (Wi-Fi),
+Optional, used when present: libpulse (volume), NetworkManager (Wi-Fi, VPN),
 UPower (battery). Each degrades gracefully — a machine with no battery simply
 shows no battery widget.
 
@@ -259,7 +262,7 @@ so you can spell settings out explicitly without them being tidied away.
 | `opacity` | `0.95` | Bar translucency |
 | `reserve_space` | `true` | Set `_NET_WM_STRUT_PARTIAL` |
 | `launchers` | see `config.py` | Pinned `.desktop` ids |
-| `widgets` | see `config.py` | Status order; `sep` draws a divider, `talflow` is dictation |
+| `widgets` | see `config.py` | Status order; `sep` draws a divider, `talflow` is dictation, `vpn` the VPN shield |
 | `menu_width` | `452` | Applications menu width |
 | `menu_height` | `372` | Height of its scrolling application list |
 | `menu_sidebar_width` | `126` | Category column; `0` hides it |

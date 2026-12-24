@@ -17,6 +17,7 @@ records the things that are not obvious from the code.
 | `widgets/` | Status-area cells (`PanelItem` subclasses), registered in `dock.WIDGETS` |
 | `sni.py`, `dbusmenu.py` | StatusNotifier tray host and its menu renderer |
 | `pulse.py`, `nm.py` | ctypes libpulse binding; NetworkManager over GDBus |
+| `vpn.py` | VPN profiles, their state and switching, also from NetworkManager |
 | `talflow.py` | Hold-to-talk dictation: record, transcribe, deliver |
 | `hotkey.py` | Passive X key grab that reports release as well as press |
 | `xtype.py` | Synthetic typing through XTest, and the X focus query |
@@ -260,6 +261,19 @@ hit-tests by x position. Add a widget by subclassing `PanelItem`
   ActiveConnection's `State`, with a timeout, and never from the call
   returning. WPA2/WPA3 transitional APs advertise both PSK and SAE and must
   be joined as `sae`, or the join fails on a WPA3-only AP.
+
+- **The VPN shield means "NetworkManager has it up", not "the tunnel works".**
+  A WireGuard interface is `activated` whether or not the peer is reachable,
+  and the last-handshake time that would settle it needs root. So the UI says
+  "On", never "Connected"; do not strengthen the wording without a real
+  check. WireGuard is connection type `wireguard`, every plugin is `vpn`, and
+  both are switched with `ActivateConnection(profile, "/", "/")`. A tunnel
+  made outside NM (Tailscale, a vendor's client) does not show. `VpnMonitor`
+  is async throughout, unlike `NetworkMonitor`, to stay off the startup path.
+  Test switching with a throwaway profile, not the user's real VPN:
+  `nmcli con add save no type wireguard ... autoconnect no` with no peer
+  touches no routes. Existing configs list `widgets` explicitly, so a new
+  default widget has to be added to them by hand.
 
 - **A mute displays as zero, in both places, and is not stored anywhere.**
   The mixer's percentage and slider, and the level bar that flashes under

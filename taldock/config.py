@@ -55,8 +55,8 @@ DEFAULTS = {
     "menu_sidebar_width": 126,     # category column; 0 hides it
     "menu_label": "Applications",
     "show_menu_label": False,
-    "widgets": ["sysmon", "sep", "talflow", "network", "battery", "audio",
-                "sep", "tray", "sep", "clock"],
+    "widgets": ["sysmon", "sep", "talflow", "network", "vpn", "battery",
+                "audio", "sep", "tray", "sep", "clock"],
     "clock_format": "%H:%M",
     "clock_date_format": "%a %d %b",
     "show_clock_date": True,

@@ -24,6 +24,7 @@ from .tabs import TabRegistry
 from .theme import Theme
 from .util import (ICONS, draw_shadow, ease_out_cubic, now, paint_surface,
                    rect, rgba, rounded_rect, with_alpha)
+from .vpn import VpnMonitor
 from .windowlist import WindowListPopup
 from .windows import AppDatabase, FullscreenWatch, WindowModel
 from .widgets.audio import VOLUME_STEP, AudioItem
@@ -34,10 +35,12 @@ from .widgets.separator import SeparatorItem
 from .widgets.sysmon import SysMonItem
 from .widgets.talflow import TalflowItem
 from .widgets.tray import TrayItem
+from .widgets.vpn import VpnItem
 
 WIDGETS = {
     "sysmon": SysMonItem,
     "network": NetworkItem,
+    "vpn": VpnItem,
     "battery": BatteryItem,
     "audio": AudioItem,
     "talflow": TalflowItem,
@@ -69,6 +72,8 @@ class Dock:
         timing.mark("  PulseAudio")
         self.network = NetworkMonitor()
         timing.mark("  NetworkMonitor")
+        self.vpn = VpnMonitor()
+        timing.mark("  VpnMonitor")
         self.tray_host = StatusNotifierHost()
         timing.mark("  StatusNotifierHost")
         self.tabs = TabRegistry(self.windows) if self.cfg["browser_tabs"] else None
