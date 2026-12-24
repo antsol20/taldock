@@ -8,7 +8,7 @@ from gi.repository import GLib, Gtk
 from ..popup import Popup, label, separator
 from ..util import now, rgba, with_alpha
 from ..vpn import BUSY, DOWN, UP
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 ANIM_MS = 40
 PULSE_HZ = 1.15
@@ -31,7 +31,7 @@ class VpnItem(PanelItem):
 
     def measure(self, height):
         # Nothing to report on a machine with no VPN configured.
-        return 26 if self.vpn.vpns else 0
+        return 14 + CELL_PAD * 2 if self.vpn.vpns else 0
 
     def _on_changed(self, *_a):
         if self.vpn.state == BUSY:

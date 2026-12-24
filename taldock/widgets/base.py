@@ -6,6 +6,12 @@ from gi.repository import GLib, Gtk
 from ..util import ICONS, now, paint_surface, rgba, rounded_rect
 
 
+#: Clear space on each side of a cell's artwork. Every `measure()` is the width
+#: actually painted plus twice this, which is what makes the gaps between
+#: neighbours equal; a cell width picked by eye makes them drift apart.
+CELL_PAD = 7
+
+
 class PanelItem:
     """A status-area cell.
 
@@ -87,6 +93,16 @@ class PanelItem:
         layout = self.dock.pango_layout(text, size, bold)
         rgba(cr, color or self.theme["fg"])
         return layout
+
+    @staticmethod
+    def text_ink(layout):
+        """(top, height) of the glyphs themselves within the layout box.
+
+        The box includes ascent and descent, so centring by it leaves digits
+        and capitals visibly off centre.
+        """
+        ink = layout.get_pixel_extents()[0]
+        return ink.y, ink.height
 
     # -- input -------------------------------------------------------------
     def on_click(self, button, x, y, event):

@@ -8,7 +8,7 @@ from gi.repository import GLib, Gtk
 from ..popup import Popup, label, separator
 from ..util import (launch_first, launch_in_terminal, rgba, rounded_rect,
                      with_alpha)
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 
 class NetworkItem(PanelItem):
@@ -27,7 +27,7 @@ class NetworkItem(PanelItem):
         self.net.connect("changed", lambda *_a: self.redraw())
 
     def measure(self, height):
-        return 28
+        return 18 + CELL_PAD * 2
 
     # -- glyphs ------------------------------------------------------------
     def _wifi(self, cr, cx, cy, strength, colour, enabled=True):
@@ -64,16 +64,17 @@ class NetworkItem(PanelItem):
     def draw(self, cr, w, h):
         self.draw_plate(cr, w, h)
         cx, cy = w / 2, h / 2
+        # The fan and its dot span -7.0..+5.7 about their origin, hence +0.6.
         if self.net.kind == "wifi":
             good = self.net.strength >= 34
             colour = self.theme["fg"] if good else self.theme["warn"]
-            self._wifi(cr, cx, cy - 2, self.net.strength, colour)
+            self._wifi(cr, cx, cy + 0.6, self.net.strength, colour)
         elif self.net.kind == "ethernet":
             self._wired(cr, cx, cy, self.theme["fg"])
         elif not self.net.wifi_enabled:
-            self._wifi(cr, cx, cy - 2, 0, self.theme["fg_dim"], enabled=False)
+            self._wifi(cr, cx, cy + 0.6, 0, self.theme["fg_dim"], enabled=False)
         else:
-            self._wifi(cr, cx, cy - 2, 0, self.theme["crit"], enabled=True)
+            self._wifi(cr, cx, cy + 0.6, 0, self.theme["crit"], enabled=True)
 
     def tooltip(self):
         if self.net.kind == "wifi":

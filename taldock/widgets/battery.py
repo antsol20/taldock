@@ -8,10 +8,11 @@ from gi.repository import Gio, GLib, Gtk
 
 from ..popup import Popup, label, separator
 from ..util import launch_first, rgba, rounded_rect, with_alpha
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 BW, BH = 22.0, 11.0     # battery body
 NUB_W, NUB_H = 2.0, 4.5
+TEXT_GAP = 6
 
 # org.freedesktop.UPower.Device State enum
 CHARGING, DISCHARGING, EMPTY, FULL, PENDING_CHARGE, PENDING_DISCHARGE = 1, 2, 3, 4, 5, 6
@@ -41,6 +42,7 @@ class BatteryItem(PanelItem):
         self.present = False
         self.proxy = None
         self._sysfs = None
+        self._shape = None
         self._connect_upower()
         if self.proxy is None:
             self._find_sysfs()
@@ -74,7 +76,7 @@ class BatteryItem(PanelItem):
         self.time_to_full = int(prop("TimeToFull"))
         self.rate = float(prop("EnergyRate"))
         self.present = bool(prop("IsPresent", True)) and int(prop("Type", 2)) == 2
-        self.redraw()
+        self._refresh()
 
     def _on_upower_changed(self, *_a):
         self._read_upower()
@@ -96,14 +98,32 @@ class BatteryItem(PanelItem):
             self.state = {"charging": CHARGING, "full": FULL}.get(status, DISCHARGING)
         except (OSError, ValueError):
             self.present = False
-        self.redraw()
+        self._refresh()
 
     # -- appearance --------------------------------------------------------
     def measure(self, height):
         # Desktops have no battery; take up no room at all there.
         if not self.present:
             return 0
-        return BW + NUB_W + self.dock.text_width("100%", 8.5) + 18
+        return BW + NUB_W + TEXT_GAP + self._text_width() + CELL_PAD * 2
+
+    def _text(self):
+        return f"{self.percent*100:.0f}%"
+
+    def _text_width(self):
+        return self.dock.text_width(self._text(), 8.5, bold=True)
+
+    def _refresh(self):
+        """Repaint, or lay out again when the cell's width depends on it.
+
+        The width follows the text, so 9% and 100% are spaced like the rest;
+        digits are all one width, so only their number matters.
+        """
+        shape = (self.present, len(self._text()))
+        if shape != self._shape:
+            self._shape = shape
+            self.dock.invalidate_status_layout()
+        self.redraw()
 
     def _colour(self):
         if self.state in (CHARGING, PENDING_CHARGE):
@@ -133,9 +153,8 @@ class BatteryItem(PanelItem):
     def draw(self, cr, w, h):
         self.draw_plate(cr, w, h)
         colour = self._colour()
-        text = f"{self.percent*100:.0f}%"
-        tw = self.dock.text_width(text, 8.5)
-        total = BW + NUB_W + 6 + tw
+        text = self._text()
+        total = BW + NUB_W + TEXT_GAP + self._text_width()
         x = (w - total) / 2
         y = (h - BH) / 2
 
@@ -171,7 +190,7 @@ class BatteryItem(PanelItem):
         lay = self.dock.pango_layout(text, 8.5, bold=True)
         sz = lay.get_pixel_size()
         rgba(cr, self.theme["fg"] if self.percent > 0.25 else colour)
-        cr.move_to(x + BW + NUB_W + 6, (h - sz.height) / 2)
+        cr.move_to(x + BW + NUB_W + TEXT_GAP, (h - sz.height) / 2)
         self.dock.show_layout(cr, lay)
 
     def tooltip(self):

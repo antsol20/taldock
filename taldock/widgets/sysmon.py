@@ -7,7 +7,7 @@ from gi.repository import GLib, Gtk
 
 from ..popup import Popup, label, separator
 from ..util import launch_first, launch_in_terminal, rgba, rounded_rect, with_alpha
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 GAUGE_W = 7.0
 GAUGE_GAP = 7.0
@@ -61,7 +61,7 @@ class SysMonItem(PanelItem):
         self._drawn = None      # last (cpu_px, mem_px) actually rendered
 
     def measure(self, height):
-        return GAUGE_W * 2 + GAUGE_GAP + 18
+        return GAUGE_W * 2 + GAUGE_GAP + CELL_PAD * 2
 
     def poll(self):
         try:
@@ -113,11 +113,11 @@ class SysMonItem(PanelItem):
     def draw(self, cr, w, h):
         self.draw_plate(cr, w, h)
         # Gauges alone are ambiguous, so each carries a one-letter caption.
-        caption_h = self.dock.pango_layout("C", LABEL_SIZE, bold=True) \
-            .get_pixel_size().height
-        block_h = GAUGE_H + 1 + caption_h
+        ink_top, ink_h = self.text_ink(
+            self.dock.pango_layout("C", LABEL_SIZE, bold=True))
+        block_h = GAUGE_H + 1 + ink_top + ink_h
         x = (w - (GAUGE_W * 2 + GAUGE_GAP)) / 2
-        y = (h - block_h) / 2
+        y = round((h - block_h) / 2)
         self._gauge(cr, x, y, self.cpu, self.theme.load_ramp(self.cpu))
         self._gauge(cr, x + GAUGE_W + GAUGE_GAP, y, self.mem,
                     self.theme.load_ramp(self.mem))

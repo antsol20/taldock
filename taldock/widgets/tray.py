@@ -5,7 +5,7 @@ from gi.repository import Gtk
 
 from ..dbusmenu import DBusMenu
 from ..util import ICONS, paint_surface, rgba, rounded_rect, with_alpha
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 ICON = 17
 SPACING = 5
@@ -28,13 +28,13 @@ class TrayItem(PanelItem):
         self._items = self.host.visible_items()
         if not self._items:
             return 0
-        return len(self._items) * ICON + (len(self._items) - 1) * SPACING + 12
+        return len(self._items) * ICON + (len(self._items) - 1) * SPACING + CELL_PAD * 2
 
     # -- painting ----------------------------------------------------------
     def draw(self, cr, w, h):
         if not self._items:
             return
-        x = 6.0
+        x = float(CELL_PAD)
         y = (h - ICON) / 2
         for index, item in enumerate(self._items):
             if index == self._hover_index:
@@ -70,7 +70,7 @@ class TrayItem(PanelItem):
     def _index_at(self, x):
         if not self._items:
             return -1
-        rel = x - 6.0
+        rel = x - CELL_PAD
         slot = ICON + SPACING
         index = int(rel // slot)
         if 0 <= index < len(self._items) and (rel - index * slot) <= ICON + 2:

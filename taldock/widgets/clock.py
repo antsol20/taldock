@@ -8,7 +8,7 @@ from gi.repository import GLib, Gtk
 
 from ..popup import Popup, label, separator
 from ..util import rgba, rounded_rect, with_alpha
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 CELL = 30.0
 HEAD = 26.0
@@ -46,7 +46,7 @@ class ClockItem(PanelItem):
     def measure(self, height):
         w1 = self.dock.text_width(self.text, 10.5, bold=True)
         w2 = self.dock.text_width(self.date_text, 8.0) if self.show_date else 0
-        return max(w1, w2) + 20
+        return max(w1, w2) + CELL_PAD * 2
 
     def draw(self, cr, w, h):
         self.draw_plate(cr, w, h)
@@ -54,8 +54,11 @@ class ClockItem(PanelItem):
             time_l = self.dock.pango_layout(self.text, 10.5, bold=True)
             date_l = self.dock.pango_layout(self.date_text, 8.0)
             th = time_l.get_pixel_size().height
-            dh = date_l.get_pixel_size().height
-            top = (h - (th + dh - 2)) / 2
+            # Centre from the top of the digits to the foot of the date.
+            ink_top, _ = self.text_ink(time_l)
+            date_top, date_h = self.text_ink(date_l)
+            ink_bottom = th - 2 + date_top + date_h
+            top = round((h - ink_top - ink_bottom) / 2)
             rgba(cr, self.theme["fg"])
             cr.move_to((w - time_l.get_pixel_size().width) / 2, top)
             self.dock.show_layout(cr, time_l)

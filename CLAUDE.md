@@ -185,6 +185,13 @@ hit-tests by x position. Add a widget by subclassing `PanelItem`
 
 ## Behaviour worth knowing before you change it
 
+- **A status cell is its painted width plus `CELL_PAD` each side.** Widths
+  used to be picked by eye per widget, and the gaps between neighbours ranged
+  from 10 to 18px. In `measure()`, return what `draw()` actually paints plus
+  `CELL_PAD * 2`, and centre by painted extent: glyphs whose origin is not
+  their middle (the Wi-Fi fan, the speaker) carry an offset, and stacked text
+  uses `PanelItem.text_ink()` because a Pango box includes empty descent.
+  Check it by measuring a `tools/cap.py` capture, not by eye.
 - **Status dividers collapse.** `Dock._collapse_separators()` hides a `sep`
   unless a visible widget sits on both sides, because widgets can measure
   zero -- an empty system tray, a machine with no battery -- which would

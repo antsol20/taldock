@@ -15,7 +15,7 @@ from gi.repository import Gdk, GLib, Gtk
 from .. import talflow as tf
 from ..popup import Popup, label, separator
 from ..util import now, rgba, rounded_rect, with_alpha
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 ICON = 17.0
 BADGE_R = 3.0
@@ -46,7 +46,7 @@ class TalflowItem(PanelItem):
         super().destroy()
 
     def measure(self, height):
-        return 26
+        return 12 + CELL_PAD * 2
 
     # -- animation ---------------------------------------------------------
     def _on_state(self, *_a):

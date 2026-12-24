@@ -8,7 +8,7 @@ from gi.repository import GLib, Gtk
 from ..popup import Popup, label, separator
 from ..util import (ease_out_cubic, launch_first, now, rgba, rounded_rect,
                      with_alpha)
-from .base import PanelItem
+from .base import CELL_PAD, PanelItem
 
 ICON = 17.0
 FLASH_SEC = 1.1     # how long the inline level bar stays after a change
@@ -30,7 +30,7 @@ class AudioItem(PanelItem):
         self.redraw()
 
     def measure(self, height):
-        return 30
+        return 15 + CELL_PAD * 2
 
     # -- glyph -------------------------------------------------------------
     def _speaker(self, cr, cx, cy, s, level, muted, colour):
@@ -82,9 +82,11 @@ class AudioItem(PanelItem):
         showing_bar = now() < self._flash_until
         cy = h / 2 - (2.5 if showing_bar else 0)
         scale = ICON / 17.0
-        self._speaker(cr, w / 2, cy, scale, level, muted, colour)
+        # The glyph runs from -6 to +8.7 about its origin, so centre that.
+        cx = w / 2 - 1.35 * scale
+        self._speaker(cr, cx, cy, scale, level, muted, colour)
         if self.pulse.mic_live:
-            self._mic_pip(cr, w / 2, cy, scale)
+            self._mic_pip(cr, cx, cy, scale)
 
         if showing_bar:
             # Fades out rather than vanishing, so the change reads as one gesture.
