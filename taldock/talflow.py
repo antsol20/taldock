@@ -446,6 +446,7 @@ class Talflow(GObject.Object):
         self.recording_since = 0.0
         self.progress = 0.0        # 0..1 through max_seconds, for the icon
 
+        self._closed = False
         self._proc = None
         self._prearmed = False
         self._prearm_source = 0
@@ -470,7 +471,7 @@ class Talflow(GObject.Object):
         self._check_shortcut()
         if self.pulse is not None:
             self._was_muted = self.mic_muted
-            self.pulse.connect("changed", self._on_pulse)
+            self._pulse_handler = self.pulse.connect("changed", self._on_pulse)
         if not self.typist.ok:
             self._fail(self.typist.error or "no X connection for typing")
         elif self.hotkey.error:
@@ -649,6 +650,9 @@ class Talflow(GObject.Object):
 
     def _on_recorder_done(self, proc, result):
         self._reap(proc, result)
+        if self._closed:
+            self._discard_wav()
+            return
         # pw-record patches the WAV header on the way out, so the file is
         # only readable once it has actually exited.
         try:
@@ -762,6 +766,10 @@ class Talflow(GObject.Object):
     # -- delivery ----------------------------------------------------------
     def _on_transcribed(self, text, error, note, path, outcome):
         self._settle_recording(path, outcome)
+        if self._closed:
+            # The widget was hidden while the request was out, and the X
+            # connection that would type this is gone.
+            return GLib.SOURCE_REMOVE
         if error:
             self._fail(error)
             return GLib.SOURCE_REMOVE
@@ -848,11 +856,24 @@ class Talflow(GObject.Object):
                 GLib.source_remove(source)
                 setattr(self, name, 0)
 
+    def _discard_wav(self):
+        try:
+            os.unlink(self._wav)
+        except OSError:
+            pass
+
     def shutdown(self):
+        """Let go of everything; a request still in flight is ignored."""
+        if self._closed:
+            return
+        self._closed = True
         self._clear_timers()
         self.cancel_prearm()
+        if self.pulse is not None:
+            self.pulse.disconnect(self._pulse_handler)
         if self._proc is not None:
             self._proc.send_signal(signal.SIGTERM)
             self._proc = None
+            self._discard_wav()
         self.hotkey.shutdown()
         self.typist.shutdown()

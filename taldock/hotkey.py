@@ -184,6 +184,7 @@ class HotkeyGrabber(GObject.Object):
         lib.XPending.argtypes = [C.c_void_p]
         lib.XNextEvent.argtypes = [C.c_void_p, C.POINTER(XEvent)]
         lib.XSync.argtypes = [C.c_void_p, C.c_int]
+        lib.XCloseDisplay.argtypes = [C.c_void_p]
         lib.XkbSetDetectableAutoRepeat.restype = C.c_int
         lib.XkbSetDetectableAutoRepeat.argtypes = [C.c_void_p, C.c_int,
                                                    C.POINTER(C.c_int)]
@@ -378,4 +379,8 @@ class HotkeyGrabber(GObject.Object):
             GLib.source_remove(self._watch)
             self._watch = 0
         self.unbind()
+        if self._display:
+            # Not just dropped: it still has modifier events selected, which
+            # the server would queue for ever with nobody reading them.
+            self._lib.XCloseDisplay(self._display)
         self._lib = self._display = None

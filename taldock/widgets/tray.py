@@ -16,7 +16,7 @@ class TrayItem(PanelItem):
 
     def setup(self):
         self.host = self.dock.tray_host
-        self.host.connect("items-changed", self._on_items_changed)
+        self.listen(self.host, "items-changed", self._on_items_changed)
         self._items = []
         self._hover_index = -1
         self._menus = {}

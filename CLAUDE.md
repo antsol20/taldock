@@ -192,6 +192,14 @@ hit-tests by x position. Add a widget by subclassing `PanelItem`
   their middle (the Wi-Fi fan, the speaker) carry an offset, and stacked text
   uses `PanelItem.text_ink()` because a Pango box includes empty descent.
   Check it by measuring a `tools/cap.py` capture, not by eye.
+- **Status widgets come and go at runtime.** The bar's right-click menu calls
+  `Dock.set_widget_visible()`, which records the name in `hidden_widgets`
+  (leaving `widgets`, and so the order, alone) and destroys just that item.
+  So `destroy()` must really let go: connect to the dock's services with
+  `PanelItem.listen()`, never a bare `connect`, and remove your own timers.
+  A new widget also needs a `WIDGET_LABELS` entry to appear in the menu.
+  Hiding dictation shuts `Talflow` down, shortcut and X connections included;
+  a request still in flight finishes against `_closed` and is dropped.
 - **Status dividers collapse.** `Dock._collapse_separators()` hides a `sep`
   unless a visible widget sits on both sides, because widgets can measure
   zero -- an empty system tray, a machine with no battery -- which would

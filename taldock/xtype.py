@@ -108,6 +108,7 @@ class Typist:
             C.POINTER(C.POINTER(C.c_ulong))]
         lib.XSync.argtypes = [C.c_void_p, C.c_int]
         lib.XFlush.argtypes = [C.c_void_p]
+        lib.XCloseDisplay.argtypes = [C.c_void_p]
         xtst.XTestFakeKeyEvent.argtypes = [C.c_void_p, C.c_uint, C.c_int, C.c_ulong]
         display = lib.XOpenDisplay(None)
         if not display:
@@ -280,7 +281,8 @@ class Typist:
         self.cancel()
         if self.ok:
             self.release_scratch()
-            self.lib.XFlush(self.display)
+            self.lib.XCloseDisplay(self.display)    # flushes first
+            self.display = None
 
 
 class _TypeJob:

@@ -60,7 +60,8 @@ class BatteryItem(PanelItem):
             if self.proxy.get_cached_property("Percentage") is None:
                 self.proxy = None
                 return
-            self.proxy.connect("g-properties-changed", self._on_upower_changed)
+            self.listen(self.proxy, "g-properties-changed",
+                        self._on_upower_changed)
             self._read_upower()
         except GLib.Error:
             self.proxy = None

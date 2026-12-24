@@ -38,6 +38,7 @@ class PanelItem:
         self.popup = None
         self._timer = 0
         self._last_change = 0.0
+        self._listeners = []
         self.setup()
         if self.interval_ms:
             self.poll()
@@ -54,7 +55,18 @@ class PanelItem:
         self.poll()
         return GLib.SOURCE_CONTINUE
 
+    def listen(self, source, signal, handler):
+        """Connect to something that outlives this item.
+
+        Widgets are hidden and shown at runtime, so a plain `connect` to one
+        of the dock's services would keep a destroyed item alive and running.
+        """
+        self._listeners.append((source, source.connect(signal, handler)))
+
     def destroy(self):
+        for source, handler in self._listeners:
+            source.disconnect(handler)
+        self._listeners = []
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0

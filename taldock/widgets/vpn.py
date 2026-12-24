@@ -22,10 +22,9 @@ class VpnItem(PanelItem):
         self._rows = {}             # profile path -> (switch, detail label)
         self._syncing = False
         self.vpn = self.dock.vpn
-        self._handler = self.vpn.connect("changed", self._on_changed)
+        self.listen(self.vpn, "changed", self._on_changed)
 
     def destroy(self):
-        self.vpn.disconnect(self._handler)
         self._stop_anim()
         super().destroy()
 

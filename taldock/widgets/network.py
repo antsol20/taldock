@@ -24,7 +24,7 @@ class NetworkItem(PanelItem):
         self._entry = None
         self._saved = set()
         self.net = self.dock.network
-        self.net.connect("changed", lambda *_a: self.redraw())
+        self.listen(self.net, "changed", lambda *_a: self.redraw())
 
     def measure(self, height):
         return 18 + CELL_PAD * 2

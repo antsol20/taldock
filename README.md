@@ -114,6 +114,7 @@ rm -rf ~/.local/share/taldock
 | Shift-click, middle-click | Always open a new window |
 | Hover a running launcher | Window list, with browser tabs when available |
 | Right-click launcher | Desktop actions, pin/unpin, close all |
+| Right-click elsewhere on the bar | Tick which status widgets to show |
 | Drag launcher | Reorder pinned icons |
 | Scroll launcher | Cycle that app's windows |
 | Scroll volume icon | Adjust volume (Shift for fine steps) |
@@ -263,6 +264,7 @@ so you can spell settings out explicitly without them being tidied away.
 | `reserve_space` | `true` | Set `_NET_WM_STRUT_PARTIAL` |
 | `launchers` | see `config.py` | Pinned `.desktop` ids |
 | `widgets` | see `config.py` | Status order; `sep` draws a divider, `talflow` is dictation, `vpn` the VPN shield |
+| `hidden_widgets` | `[]` | Widgets switched off from the right-click menu; they keep their place in `widgets` |
 | `menu_width` | `452` | Applications menu width |
 | `menu_height` | `372` | Height of its scrolling application list |
 | `menu_sidebar_width` | `126` | Category column; `0` hides it |

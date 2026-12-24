@@ -13,7 +13,7 @@ from gi.repository import (Gdk, GLib, Gtk, Pango,  # noqa: E402
 
 from . import timing, x11
 from .appmenu import AppMenuPopup
-from .config import Config
+from .config import DEFAULTS, Config
 from .ipc import ControlServer
 from .popup import css_provider
 from .launchers import LauncherZone
@@ -47,6 +47,19 @@ WIDGETS = {
     "tray": TrayItem,
     "clock": ClockItem,
     "sep": SeparatorItem,
+}
+
+#: What the right-click menu calls each widget. Dividers are not listed: they
+#: collapse by themselves when their neighbours go.
+WIDGET_LABELS = {
+    "sysmon": "CPU and Memory",
+    "talflow": "Dictation",
+    "network": "Network",
+    "vpn": "VPN",
+    "battery": "Battery",
+    "audio": "Volume",
+    "tray": "System Tray",
+    "clock": "Clock",
 }
 
 ZONE_GAP = 14           # minimum gap between zones
@@ -120,6 +133,7 @@ class Dock:
         self.launchers = LauncherZone(self)
         timing.mark("  LauncherZone")
         self.status_items = []
+        self._status_by_name = []   # (config name, item), in bar order
         self._build_status_items()
         timing.mark("  status widgets")
         self.menu_width = self._measure_menu()
@@ -178,15 +192,77 @@ class Dock:
         self.window.connect("destroy", lambda *_a: Gtk.main_quit())
 
     def _build_status_items(self):
-        for item in self.status_items:
-            item.destroy()
-        self.status_items = []
-        for name in self.cfg["widgets"]:
+        """Match the status items to the config, keeping those still wanted.
+
+        Survivors are reused rather than rebuilt, so hiding one widget does
+        not cut off a dictation or reset the CPU history in another.
+        """
+        hidden = set(self.cfg["hidden_widgets"])
+        wanted = [n for n in self.cfg["widgets"] if n not in hidden]
+        spare = {}
+        for name, item in self._status_by_name:
+            spare.setdefault(name, []).append(item)
+        built = []
+        for name in wanted:
             factory = WIDGETS.get(name)
             if factory is None:
                 print(f"taldock: unknown widget {name!r}")
                 continue
-            self.status_items.append(factory(self))
+            reuse = spare.get(name)
+            built.append((name, reuse.pop(0) if reuse else factory(self)))
+        self._status_by_name = built
+        self.status_items = [item for _name, item in built]
+        for items in spare.values():
+            for item in items:
+                item.destroy()
+
+    def set_widget_visible(self, name, visible):
+        """Show or hide a status widget, and remember it.
+
+        Hidden widgets keep their place in `widgets`, so showing one again
+        puts it back where it was.
+        """
+        hidden = [n for n in self.cfg["hidden_widgets"] if n != name]
+        if not visible:
+            hidden.append(name)
+        elif name not in self.cfg["widgets"]:
+            # Never listed, e.g. a widget newer than the config file: put it
+            # ahead of whatever follows it in the default order.
+            widgets = list(self.cfg["widgets"])
+            order = DEFAULTS["widgets"]
+            after = set(order[order.index(name) + 1:]) - {"sep"}
+            index = next((i for i, n in enumerate(widgets) if n in after),
+                         len(widgets))
+            widgets.insert(index, name)
+            self.cfg["widgets"] = widgets
+        self.cfg["hidden_widgets"] = hidden
+        self.cfg.save()
+        self._build_status_items()
+        self.invalidate_status_layout()
+
+    def show_widget_menu(self, event):
+        """The bar's own right-click menu: which status widgets to show."""
+        self._ensure_layout()
+        shown = dict(self._status_by_name)
+        menu = Gtk.Menu()
+        heading = Gtk.MenuItem(label="Show in Dock")
+        heading.set_sensitive(False)
+        menu.append(heading)
+        for name, text in WIDGET_LABELS.items():
+            item = shown.get(name)
+            if item is not None and item.w <= 0:
+                # No battery, no VPN profile, no tray icons: ticked, yet not
+                # on the bar, which would otherwise look broken.
+                text += " (nothing to show)"
+            entry = Gtk.CheckMenuItem(label=text)
+            entry.set_active(item is not None)
+            entry.connect("toggled", lambda e, n=name:
+                          self.set_widget_visible(n, e.get_active()))
+            menu.append(entry)
+        menu.show_all()
+        menu.attach_to_widget(self.window, None)
+        self.keep_menu(menu)
+        menu.popup_at_pointer(event)
 
     # ------------------------------------------------------------------
     # geometry
@@ -619,7 +695,8 @@ class Dock:
         y = self._widget_y(event.y)
         zone, item = self._zone_at(event.x, y)
         if zone == "menu":
-            self.toggle_app_menu()
+            if event.button != 3:
+                self.toggle_app_menu()
             return True
         if zone == "status" and item is not None:
             item.pressed = True
@@ -636,11 +713,17 @@ class Dock:
             if status_item.pressed:
                 status_item.pressed = False
                 self.area.queue_draw()
+        handled = False
         if zone == "status" and item is not None:
-            return item.on_click(event.button, event.x - item.x, y, event)
-        if zone == "launchers":
-            return self.launchers.on_release(event.button, event.x, y, event)
-        return False
+            handled = item.on_click(event.button, event.x - item.x, y, event)
+        elif zone == "launchers":
+            handled = self.launchers.on_release(event.button, event.x, y, event)
+        # Launchers and tray icons have right-click menus of their own;
+        # everywhere else on the bar the click is about the bar.
+        if not handled and event.button == 3:
+            self.show_widget_menu(event)
+            return True
+        return handled
 
     def _on_scroll(self, _widget, event):
         y = self._widget_y(event.y)
@@ -901,6 +984,7 @@ class Dock:
         for item in self.status_items:
             item.destroy()
         self.status_items = []
+        self._status_by_name = []
         gdk_window = self.window.get_window()
         if gdk_window is not None:
             x11.clear_strut(gdk_window.get_xid())

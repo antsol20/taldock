@@ -57,6 +57,7 @@ DEFAULTS = {
     "show_menu_label": False,
     "widgets": ["sysmon", "sep", "talflow", "network", "vpn", "battery",
                 "audio", "sep", "tray", "sep", "clock"],
+    "hidden_widgets": [],          # switched off from the dock's right-click menu
     "clock_format": "%H:%M",
     "clock_date_format": "%a %d %b",
     "show_clock_date": True,

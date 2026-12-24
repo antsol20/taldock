@@ -22,9 +22,15 @@ MIC_PIP_R = 2.3     # "microphone is open" dot, top-right of the speaker
 class AudioItem(PanelItem):
     def setup(self):
         self.pulse = self.dock.pulse
-        self.pulse.connect("changed", self._on_changed)
+        self.listen(self.pulse, "changed", self._on_changed)
         self._flash_until = 0.0
         self._flash_timer = 0
+
+    def destroy(self):
+        if self._flash_timer:
+            GLib.source_remove(self._flash_timer)
+            self._flash_timer = 0
+        super().destroy()
 
     def _on_changed(self, *_a):
         self.redraw()
